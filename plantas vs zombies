@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>PvZ</title>
+    <style>
+        body { background: #1a1a1a; color: white; font-family: 'Arial', sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; overflow: hidden; }
+        #menu, #ui-top { width: 900px; display: flex; align-items: center; }
+        #menu { height: 500px; flex-direction: column; justify-content: center; background: #388e3c; border: 5px solid #1b5e20; z-index: 10; position: relative; }
+        .classic-panel { background: rgba(0,0,0,0.6); padding: 20px; border-radius: 15px; text-align: center; margin-top: 10px; }
+        .diff-btn { background: #4caf50; border: none; color: white; padding: 10px 20px; margin: 5px; cursor: pointer; font-weight: bold; border-radius: 5px; }
+        .diff-btn.selected { background: #ffeb3b; color: black; }
+        .btn-play { background: #ff9800; border: none; padding: 15px 30px; font-size: 24px; color: white; cursor: pointer; margin-top: 20px; border-radius: 10px; }
+        .btn-small { background: #2196f3; border: none; padding: 10px 15px; color: white; cursor: pointer; border-radius: 5px; margin: 5px; font-weight: bold; }
+        
+        #ui-top { height: 100px; background: #4e342e; padding: 0 10px; box-sizing: border-box; display: none; }
+        
+        .seed-bar { display: flex; gap: 5px; margin-left: 15px; }
+        .seed, .tool { width: 60px; height: 85px; background: #795548; border: 2px solid #281a17; cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; user-select: none; }
+        .seed.active, .tool.active { border-color: #ffeb3b; background: #a1887f; box-shadow: 0 0 10px #ffeb3b; }
+        .cooldown-overlay { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(0,0,0,0.7); height: 0%; pointer-events: none; z-index: 1; }
+        .cost-tag { position: absolute; bottom: 0; width: 100%; background: rgba(0,0,0,0.8); text-align: center; font-size: 11px; z-index: 2; padding: 2px 0; }
+        
+        #prog-container { width: 180px; height: 20px; background: #333; border: 2px solid #fff; border-radius: 10px; margin-left: 20px; position: relative; }
+        #prog-fill { width: 0%; height: 100%; background: #4caf50; border-radius: 8px; transition: width 0.3s; }
+        .flag-mark { position: absolute; top: -12px; font-size: 16px; pointer-events: none; }
+
+        #sun-display { background: #fbc02d; border: 3px solid #f57f17; border-radius: 10px; padding: 8px; color: #000; font-size: 20px; min-width: 60px; text-align: center; font-weight: bold; }
+        .btn-exit { background: #d32f2f; color: white; border: 3px solid #b71c1c; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-left: auto; }
+        
+        canvas { background: #2d5a27; border: 4px solid #3e2723; display: none; cursor: crosshair; }
+
+        /* Estilos Sistema de Cuentas */
+        #account-panel { background: rgba(0,0,0,0.8); padding: 20px; border-radius: 10px; text-align: center; margin-bottom: 15px; width: 380px; border: 2px solid #4caf50; }
+        #account-panel input { padding: 10px; border-radius: 5px; border: none; margin: 5px 0; width: 80%; font-size: 16px; }
+        .auth-msg { color: #ffeb3b; font-size: 14px; margin-bottom: 10px; font-weight: bold; }
+        
+        /* Modal General */
+        .modal { display: none; position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.95); border: 3px solid #ffeb3b; border-radius: 10px; width: 800px; height: 450px; z-index: 40; flex-direction: column; padding: 15px; box-sizing: border-box; }
+        
+        /* Modal Logros */
+        .achievements-list { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-top: 15px; padding-right: 10px; }
+        .achievement { background: #222; border: 2px solid #555; border-radius: 8px; padding: 10px 15px; display: flex; align-items: center; gap: 15px; opacity: 0.6; filter: grayscale(100%); transition: all 0.3s; }
+        .achievement.unlocked { opacity: 1; filter: grayscale(0%); border-color: #4caf50; background: #1b5e20; }
+        .ach-icon { font-size: 30px; }
+        .ach-info { flex-grow: 1; text-align: left; }
+        .ach-title { font-weight: bold; font-size: 16px; color: #ffeb3b; display: flex; justify-content: space-between; }
+        .ach-lvl { background: #ff9800; color: black; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+        .ach-bar-bg { width: 100%; height: 10px; background: #000; border-radius: 5px; margin-top: 5px; overflow: hidden; }
+        .ach-bar-fill { height: 100%; background: #4caf50; transition: width 0.3s; }
+
+        /* Modal Leaderboard */
+        .lb-row { display: flex; justify-content: space-between; background: #333; padding: 10px; margin: 5px 0; border-radius: 5px; font-size: 18px; }
+        .lb-row.first { background: #ffb300; color: black; font-weight: bold; }
+        .lb-row.second { background: #9e9e9e; color: black; font-weight: bold; }
+        .lb-row.third { background: #8d6e63; color: white; font-weight: bold; }
+
+        #toast-container { position: absolute; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 50; pointer-events: none; }
+        .toast { background: rgba(0, 0, 0, 0.9); border-left: 5px solid #ffeb3b; color: white; padding: 15px; border-radius: 5px; animation: slideIn 0.5s, fadeOut 0.5s 4s forwards; display: flex; align-items: center; gap: 10px; }
+        
+        /* Estilos FNAF Custom Night */
+        #fnaf-modal { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: #0a0a0a; border: 4px solid #555; border-radius: 10px; width: 850px; height: 480px; z-index: 25; flex-direction: column; padding: 20px; box-sizing: border-box; color: white; text-align: center; box-shadow: 0 0 20px rgba(0,0,0,0.8); }
+        .fnaf-grid { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; margin-top: 15px; }
+        .fnaf-char { background: #1a1a1a; border: 2px solid #333; padding: 10px; width: 140px; border-radius: 8px; box-shadow: inset 0 0 10px black; }
+        .fnaf-char h3 { margin: 0 0 10px 0; font-size: 14px; color: #ccc; height: 32px; display: flex; align-items: center; justify-content: center; text-transform: uppercase; }
+        .fnaf-controls { display: flex; justify-content: space-between; align-items: center; background: #000; padding: 5px; border-radius: 5px; border: 1px solid #444; }
+        .fnaf-btn { background: transparent; color: #aaa; border: none; cursor: pointer; font-size: 20px; font-weight: bold; width: 30px; text-align: center; transition: 0.2s; }
+        .fnaf-btn:hover { color: white; transform: scale(1.2); }
+        .fnaf-val { font-size: 24px; font-family: 'Courier New', monospace; font-weight: bold; color: #fff; width: 40px; }
+        .fnaf-play { background: #b71c1c; color: white; font-size: 20px; padding: 15px 30px; border: 2px solid #ff5252; cursor: pointer; margin-top: 20px; text-transform: uppercase; font-weight: bold; letter-spacing: 2px; border-radius: 5px; }
+        .fnaf-play:hover { background: #ff5252; color: #000; }
+
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+    </style>
+</head>
+<body>
+
+    <div id="menu">
+        <h1>PLANTAS<br>VS ZOMBIES</h1>
+        
+        <div id="account-panel">
+            <div id="login-step-1">
+                <div class="auth-msg">Identifícate en el Jardín</div>
+                <input type="text" id="username" placeholder="Nombre de jugador">
+                <br>
+                <button class="btn-small" style="background:#4caf50; padding:10px 20px;" onclick="checkUser()">Siguiente</button>
+            </div>
+            <div id="login-step-2" style="display:none;">
+                <div class="auth-msg" id="pass-msg"></div>
+                <input type="password" id="password" placeholder="Contraseña">
+                <br>
+                <button class="btn-small" style="background:#4caf50; padding:10px 20px;" onclick="finalizeLogin()">Entrar</button>
+                <button class="btn-small" style="background:#757575;" onclick="resetLogin()">Atrás</button>
+            </div>
+            <div id="profile-ui" style="display:none;">
+                <span style="font-size: 18px;">Jugador: <b id="display-user"></b></span><br>
+                <div style="color:#ffeb3b; font-weight:bold; margin-top:5px;">Maestría Global: <span id="m-lvl">0</span></div>
+                <div style="color:#ff5252; font-size:12px; margin-bottom:5px;">Dificultad +<span id="diff-pct">0</span>%</div>
+                
+                <button class="btn-small" style="background: #9c27b0;" onclick="toggleModal('achievements-modal')">🏆 Ver Logros</button>
+                <button class="btn-small" style="background: #0288d1;" onclick="toggleModal('leaderboard-modal')">🌍 Ranking Global</button>
+                <button class="btn-small" style="background: #d32f2f;" onclick="logout()">Cerrar Sesión</button>
+            </div>
+        </div>
+
+        <div class="classic-panel">
+            <div class="diff-selector">
+                <button class="diff-btn" onclick="setDiff('easy', this)">FÁCIL</button>
+                <button class="diff-btn selected" onclick="setDiff('normal', this)">NORMAL</button>
+                <button class="diff-btn" onclick="setDiff('hard', this)">DIFÍCIL</button>
+                <button class="diff-btn" onclick="setDiff('custom', this)" style="background: #212121; border: 1px solid white;">CUSTOM NIGHT</button>
+            </div>
+            <button class="btn-play" onclick="startGameBtn()">¡AVENTURA!</button>
+        </div>
+
+        <div id="achievements-modal" class="modal">
+            <h2 style="margin:0; text-align:center; color:#ffeb3b;">REGISTRO DE LOGROS</h2>
+            <div class="achievements-list" id="ach-list"></div>
+            <button class="btn-exit" style="margin: 10px auto 0 auto;" onclick="toggleModal('achievements-modal')">CERRAR</button>
+        </div>
+
+        <div id="leaderboard-modal" class="modal">
+            <h2 style="margin:0; text-align:center; color:#03a9f4;">🌍 CLASIFICACIÓN GLOBAL (LOCAL)</h2>
+            <p style="text-align:center; font-size:12px; color:#aaa;">Mejores jugadores registrados en este servidor.</p>
+            <div class="achievements-list" id="lb-list"></div>
+            <button class="btn-exit" style="margin: 10px auto 0 auto;" onclick="toggleModal('leaderboard-modal')">CERRAR</button>
+        </div>
+
+        <div id="fnaf-modal">
+            <h2 style="margin:0; letter-spacing: 5px; color: #ffeb3b; text-shadow: 0 0 5px #ff5252;">CUSTOM NIGHT</h2>
+            <p style="margin: 5px 0; color: #888; font-size: 12px;">Ajusta la IA (0-20). Tienes tiempo de plantar hasta el 40% de la oleada.</p>
+            <div class="fnaf-grid" id="fnaf-roster"></div>
+            <div>
+                <button class="fnaf-play" onclick="startCustomGame()">INICIAR NOCHE</button>
+                <button class="btn-exit" style="margin-top: 20px; margin-left: 10px;" onclick="closeFnafModal()">VOLVER</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="ui-top">
+        <div id="sun-display">☀️ <span id="s-val">150</span></div>
+        <div class="seed-bar" id="seeds"></div>
+        <div id="prog-container">
+            <div id="prog-fill"></div>
+            <div class="flag-mark" style="left: 50%;">🚩</div>
+            <div class="flag-mark" style="left: 90%;">🚩</div>
+        </div>
+        <div class="tool" id="tool-shovel" onclick="sel('shovel', this)" style="margin-left: 5px;"><span>🧹</span><div class="cost-tag">PALA</div></div>
+        <button class="btn-exit" onclick="returnToMenu()">MENÚ</button>
+    </div>
+    
+    <canvas id="cvs" width="900" height="500"></canvas>
+    <div id="toast-container"></div>
+
+<script>
+    const cvs = document.getElementById('cvs'), ctx = cvs.getContext('2d');
+    const sDisplay = document.getElementById('s-val'), pFill = document.getElementById('prog-fill');
+    const menu = document.getElementById('menu'), ui = document.getElementById('ui-top');
+
+    // --- SISTEMA DE CUENTAS INTELIGENTE Y LOGROS  ---
+    let currentUser = null;
+    let userData = null;
+    let currentMatchStats = { sunsSpent: 0, usedBombs: false, nutsPlanted: 0 };
+
+    // Definición estricta de logros. 
+    const achData = [
+        { id: 'a1', icon: '🧟', title: 'Primera Sangre', desc: 'Mata a tu primer zombie.', req: 1, inf: false },
+        { id: 'a2', icon: '🌱', title: 'Jardinero Novato', desc: 'Planta {req} plantas en total.', req: 10, inf: true, maxReq: 500 },
+        { id: 'a3', icon: '☀️', title: 'Acaparador de Sol', desc: 'Recolecta {req} soles en total.', req: 1000, inf: true, maxReq: 10000 },
+        { id: 'a4', icon: '🥜', title: 'Defensa Férrea', desc: 'Planta 5 nueces en una sola partida.', req: 1, inf: false },
+        { id: 'a5', icon: '❄️', title: 'Congelamiento Cerebral', desc: 'Ralentiza a un zombie.', req: 1, inf: false },
+        { id: 'a6', icon: '💥', title: 'Bum Bum', desc: 'Explota un zombie con una Cereza o Papa.', req: 1, inf: false },
+        { id: 'a7', icon: '🚜', title: 'Último Recurso', desc: 'Usa una cortadora de césped.', req: 1, inf: false },
+        { id: 'a8', icon: '🍄', title: 'Maestro del Hipnotismo', desc: 'Hipnotiza a {req} zombies en total.', req: 5, inf: true, maxReq: 100 },
+        { id: 'a9', icon: '🥉', title: 'Sobreviviente', desc: 'Gana una partida en dificultad Fácil.', req: 1, inf: false },
+        { id: 'a10', icon: '🥈', title: 'Defensor', desc: 'Gana una partida en dificultad Normal.', req: 1, inf: false },
+        { id: 'a11', icon: '🥇', title: 'Veterano', desc: 'Gana una partida en dificultad Difícil.', req: 1, inf: false },
+        { id: 'a12', icon: '💀', title: 'Masacre', desc: 'Mata a 100 zombies en total.', req: 100, inf: false },
+        { id: 'a13', icon: '☠️', title: 'Exterminador', desc: 'Mata a {req} zombies en total.', req: 500, inf: true, maxReq: 5000 },
+        { id: 'a14', icon: '🔫', title: 'Lluvia de Guisantes', desc: 'Planta una Lanzaguisantes Doble.', req: 1, inf: false },
+        { id: 'a16', icon: '🤖', title: 'Cazador de Jefes', desc: 'Derrota al Dr. Zomboss {req} veces.', req: 1, inf: true, maxReq: 20 },
+        { id: 'a17', icon: '👽', title: 'Expediente X', desc: 'Encuentra y elimina al Zombie Secreto.', req: 1, inf: false },
+        { id: 'a18', icon: '💰', title: 'Millonario', desc: 'Ten 2,000 soles acumulados al mismo tiempo.', req: 1, inf: false },
+        { id: 'a20', icon: '🎮', title: 'Adicto', desc: 'Juega {req} partidas.', req: 10, inf: true, maxReq: 100 },
+        { id: 'a21', icon: '🌙', title: 'Noche 20/20', desc: 'Sobrevive a una Custom Night con IA máxima.', req: 1, inf: false }
+    ];
+
+    function checkUser() {
+        const name = document.getElementById('username').value.trim().toLowerCase();
+        if (!name) return alert("Ingresa un nombre válido.");
+        
+        currentUser = name;
+        const exists = localStorage.getItem(`pvz_mastery_${currentUser}`);
+        
+        document.getElementById('login-step-1').style.display = 'none';
+        document.getElementById('login-step-2').style.display = 'block';
+        
+        const msgEl = document.getElementById('pass-msg');
+        if (exists) {
+            msgEl.innerText = "Cuenta encontrada. Ingresa tu contraseña:";
+            msgEl.style.color = "#4caf50";
+        } else {
+            msgEl.innerText = "Cuenta nueva. Crea tu contraseña segura:";
+            msgEl.style.color = "#ffeb3b";
+        }
+    }
+
+    function resetLogin() {
+        document.getElementById('login-step-1').style.display = 'block';
+        document.getElementById('login-step-2').style.display = 'none';
+        document.getElementById('password').value = "";
+    }
+
+    function finalizeLogin() {
+        const pass = document.getElementById('password').value;
+        if (!pass) return alert("La contraseña no puede estar vacía.");
+
+        const savedData = localStorage.getItem(`pvz_mastery_${currentUser}`);
+        
+        if (savedData) {
+            let parsed = JSON.parse(savedData);
+            if (parsed.password === pass) {
+                userData = parsed;
+                if (!userData.mastery) userData.mastery = 0;
+                completeLogin();
+            } else {
+                alert("❌ Contraseña incorrecta para este usuario.");
+            }
+        } else {
+            userData = { password: pass, mastery: 0, achievements: {} };
+            saveProgress();
+            completeLogin();
+        }
+    }
+
+    function completeLogin() {
+        document.getElementById('login-step-2').style.display = 'none';
+        document.getElementById('profile-ui').style.display = 'block';
+        document.getElementById('display-user').innerText = currentUser.toUpperCase();
+        updateProfileUI();
+    }
+
+    function updateProfileUI() {
+        if(!userData) return;
+        document.getElementById('m-lvl').innerText = userData.mastery;
+        document.getElementById('diff-pct').innerText = (userData.mastery * 5);
+    }
+
+    function logout() {
+        currentUser = null;
+        userData = null;
+        document.getElementById('login-step-1').style.display = 'block';
+        document.getElementById('profile-ui').style.display = 'none';
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+    }
+
+    function saveProgress() {
+        if (currentUser && userData) {
+            localStorage.setItem(`pvz_mastery_${currentUser}`, JSON.stringify(userData));
+        }
+    }
+
+    function progressAch(id, amount = 1) {
+        if (!userData) return;
+        let def = achData.find(a => a.id === id);
+        if (!userData.achievements[id]) {
+            userData.achievements[id] = { lvl: 0, current: 0, req: def.req };
+        }
+        
+        let state = userData.achievements[id];
+        
+        // Si no es infinito y ya llegó a nivel 1, no procesar más
+        if (!def.inf && state.lvl >= 1) return;
+        
+        state.current += amount;
+        let leveledUp = false;
+
+        // Bucle por si ganamos múltiples niveles de golpe
+        while (state.current >= state.req) {
+            // Revisa si es logro fijo (se bloquea al nivel 1)
+            if (!def.inf && state.lvl >= 1) {
+                state.current = state.req;
+                break;
+            }
+
+            state.current -= state.req;
+            state.lvl++;
+            userData.mastery++;
+            leveledUp = true;
+            
+            // Si es infinito, escalamos el requerimiento, pero SOLO si no ha tocado el techo
+            if (def.inf) {
+                if (state.req < def.maxReq) {
+                    state.req = Math.floor(state.req * 1.5); 
+                    if (state.req > def.maxReq) state.req = def.maxReq; // Lo estancamos en la meta final
+                }
+                // Si state.req ya es igual a def.maxReq, se queda ahí permanentemente.
+            }
+        }
+
+        if (leveledUp) {
+            saveProgress();
+            updateProfileUI();
+            showToast(def, state.lvl);
+            if (document.getElementById('achievements-modal').style.display === 'flex') {
+                renderAchievements();
+            }
+        }
+    }
+
+    function showToast(def, lvl) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        let sub = def.inf ? `<span style="color:#ffeb3b;">Alcanzó Nivel ${lvl}</span>` : `<span style="color:#4caf50;">Logro Completado</span>`;
+        toast.innerHTML = `<div style="font-size:35px;">${def.icon}</div><div><b>${def.title}</b><br>${sub}</div>`;
+        document.getElementById('toast-container').appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
+    }
+
+    // Modal Manager
+    function toggleModal(modalId) {
+        document.querySelectorAll('.modal').forEach(m => {
+            if (m.id !== modalId) m.style.display = 'none';
+        });
+
+        const modal = document.getElementById(modalId);
+        if (modal.style.display === 'flex') {
+            modal.style.display = 'none';
+        } else {
+            if (modalId === 'achievements-modal') renderAchievements();
+            if (modalId === 'leaderboard-modal') renderLeaderboard();
+            modal.style.display = 'flex';
+        }
+    }
+
+    function renderAchievements() {
+        if (!userData) return;
+        const list = document.getElementById('ach-list');
+        list.innerHTML = '';
+        
+        achData.forEach(def => {
+            let state = userData.achievements[def.id] || { lvl: 0, current: 0, req: def.req };
+            let isDone = (!def.inf && state.lvl > 0);
+            let progressPct = isDone ? 100 : Math.min(100, (state.current / state.req) * 100);
+            let descText = def.desc.replace('{req}', state.req);
+            
+            let badge = '';
+            if (def.inf) {
+                if (state.lvl > 0) badge = `<span class="ach-lvl">Lvl. ${state.lvl}</span>`;
+            } else if (isDone) {
+                badge = `<span class="ach-lvl" style="background:#4caf50; color:white;">✓ COMPLETADO</span>`;
+            }
+            
+            let statusText = isDone ? 'Completado' : `Progreso: ${state.current} / ${state.req}`;
+            if (def.inf && state.req >= def.maxReq) statusText += ' (Techo alcanzado)';
+
+            list.innerHTML += `
+                <div class="achievement ${isDone || (def.inf && state.lvl > 0) ? 'unlocked' : ''}">
+                    <div class="ach-icon">${def.icon}</div>
+                    <div class="ach-info">
+                        <div class="ach-title"><span>${def.title}</span> ${badge}</div>
+                        <div style="font-size: 12px; margin-top:2px;">${descText}</div>
+                        <div class="ach-bar-bg"><div class="ach-bar-fill" style="width: ${progressPct}%;"></div></div>
+                        <div style="font-size: 11px; color: #aaa; margin-top: 3px;">
+                            ${statusText}
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function renderLeaderboard() {
+        const list = document.getElementById('lb-list');
+        list.innerHTML = '';
+        let players = [];
+        
+        for (let i = 0; i < localStorage.length; i++) {
+            let key = localStorage.key(i);
+            if (key.startsWith('pvz_mastery_')) {
+                let data = JSON.parse(localStorage.getItem(key));
+                players.push({ name: key.replace('pvz_mastery_', ''), mastery: data.mastery || 0 });
+            }
+        }
+        
+        players.sort((a, b) => b.mastery - a.mastery);
+
+        if (players.length === 0) {
+            list.innerHTML = '<p style="text-align:center;">No hay jugadores registrados aún.</p>';
+            return;
+        }
+
+        players.forEach((p, index) => {
+            let styleClass = '';
+            let medal = '';
+            if (index === 0) { styleClass = 'first'; medal = '🥇'; }
+            else if (index === 1) { styleClass = 'second'; medal = '🥈'; }
+            else if (index === 2) { styleClass = 'third'; medal = '🥉'; }
+            else { medal = `[${index + 1}]`; }
+
+            list.innerHTML += `
+                <div class="lb-row ${styleClass}">
+                    <span>${medal} ${p.name.toUpperCase()}</span>
+                    <span>⭐ ${p.mastery} pts</span>
+                </div>
+            `;
+        });
+    }
+    // --- FIN SISTEMA DE CUENTAS ---
+
+    // --- SISTEMA FNAF CUSTOM NIGHT ---
+    const fnafChars = [
+        { id: 'norm', name: 'ZOMBIE COMÚN' }, { id: 'cone', name: 'ZOMBIE CONO' },
+        { id: 'bucket', name: 'ZOMBIE CUBO' }, { id: 'pole', name: 'Z. PÉRTIGA' },
+        { id: 'news', name: 'Z. PERIÓDICO' }, { id: 'boss', name: 'DR. ZOMBOSS' }
+    ];
+
+    let fnafLevels = { norm: 0, cone: 0, bucket: 0, pole: 0, news: 0, boss: 0 };
+    let fnafPool = [];
+
+    function initFnafMenu() {
+        const roster = document.getElementById('fnaf-roster');
+        roster.innerHTML = '';
+        fnafChars.forEach(c => {
+            roster.innerHTML += `
+                <div class="fnaf-char">
+                    <h3>${c.name}</h3>
+                    <div class="fnaf-controls">
+                        <button class="fnaf-btn" onclick="changeAI('${c.id}', -1)">&#9664;</button>
+                        <div class="fnaf-val" id="ai-val-${c.id}">0</div>
+                        <button class="fnaf-btn" onclick="changeAI('${c.id}', 1)">&#9654;</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+    initFnafMenu();
+
+    function changeAI(id, delta) {
+        let val = parseInt(document.getElementById(`ai-val-${id}`).innerText) + delta;
+        if (val < 0) val = 0; if (val > 20) val = 20;
+        document.getElementById(`ai-val-${id}`).innerText = val;
+    }
+
+    function closeFnafModal() { document.getElementById('fnaf-modal').style.display = 'none'; }
+
+    function startCustomGame() {
+        fnafPool = []; let totalAiLevel = 0;
+        fnafChars.forEach(c => {
+            let val = parseInt(document.getElementById(`ai-val-${c.id}`).innerText);
+            fnafLevels[c.id] = val; totalAiLevel += val;
+            if (c.id !== 'boss') for (let i = 0; i < val; i++) fnafPool.push(c.id);
+        });
+        if (fnafPool.length === 0) fnafPool.push('norm'); 
+        document.getElementById('fnaf-modal').style.display = 'none';
+        totalZ = 100; 
+        actualStartGame(totalAiLevel);
+    }
+    // --- FIN FNAF ---
+
+    const pData = [
+        { cost: 100, hp: 100, color: '#4caf50', type: 'shoot', cd: 150, currentCd: 0, icon: '🟢' },
+        { cost: 50, hp: 100, color: '#ffeb3b', type: 'sun', cd: 150, currentCd: 0, icon: '🌻' },
+        { cost: 50, hp: 1200, color: '#a1887f', type: 'nut', cd: 450, currentCd: 0, icon: '🥜' },
+        { cost: 175, hp: 100, color: '#81d4fa', type: 'ice', cd: 150, currentCd: 0, icon: '❄️' },
+        { cost: 25, hp: 100, color: '#795548', type: 'bomb', cd: 600, currentCd: 0, icon: '🥔' },
+        { cost: 200, hp: 100, color: '#2e7d32', type: 'double', cd: 150, currentCd: 0, icon: '🔫' },
+        { cost: 150, hp: 100, color: '#d32f2f', type: 'cherry', cd: 1000, currentCd: 0, icon: '🍒' },
+        { cost: 125, hp: 50, color: '#d000ff', type: 'hypno', cd: 800, currentCd: 0, icon: '🍄' }
+    ];
+
+    let suns = 150, selected = null, frame = 0, status = 'menu', difficulty = 'normal';
+    let spawned = 0, totalZ = 50, nextSpawnFrame = 300, bossSpawned = false;
+    let wave1Triggered = false, wave2Triggered = false;
+    let plants = [], zombies = [], bullets = [], sunsList = [], mowers = [], booms = [], gore = [];
+    let animationId = null, gameMsg = { text: "", timer: 0 };
+
+    const seedContainer = document.getElementById('seeds');
+    pData.forEach((p, i) => {
+        const div = document.createElement('div');
+        div.className = 'seed'; div.id = `seed-${i}`;
+        div.onclick = () => sel(i, div);
+        div.innerHTML = `<span>${p.icon}</span><div class="cost-tag">${p.cost}</div><div class="cooldown-overlay" id="cd-${i}"></div>`;
+        seedContainer.appendChild(div);
+    });
+
+    function setDiff(d, btn) {
+        difficulty = d;
+        document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+    }
+
+    function showMsg(txt) {
+        gameMsg.text = txt; gameMsg.timer = 120;
+    }
+
+    function returnToMenu() {
+        status = 'menu';
+        if (animationId) cancelAnimationFrame(animationId);
+        menu.style.display = 'flex'; ui.style.display = 'none'; cvs.style.display = 'none';
+        saveProgress();
+    }
+
+    function startGameBtn() {
+        if (!currentUser) alert("¡Aviso! Juegas como invitado, el progreso no se guardará.");
+        if (difficulty === 'custom') { document.getElementById('fnaf-modal').style.display = 'flex'; return; }
+        totalZ = difficulty === 'easy' ? 30 : (difficulty === 'normal' ? 50 : 80);
+        actualStartGame(0);
+    }
+
+    function actualStartGame(totalAiLevel) {
+        if (animationId) cancelAnimationFrame(animationId);
+        plants = []; zombies = []; bullets = []; sunsList = []; booms = []; gore = [];
+        suns = 150; spawned = 0; frame = 0; bossSpawned = false;
+        wave1Triggered = false; wave2Triggered = false;
+        gameMsg.timer = 0;
+        
+        currentMatchStats = { sunsSpent: 0, usedBombs: false, nutsPlanted: 0 };
+        progressAch('a20'); // Juega partidas
+
+        nextSpawnFrame = difficulty === 'custom' ? 800 : 400; 
+        
+        pData.forEach(p => p.currentCd = 0);
+        mowers.length = 0;
+        for(let i=0; i<5; i++) mowers.push({ x: -55, y: i*100+25, active: true, moving: false });
+        menu.style.display = 'none'; ui.style.display = 'flex'; cvs.style.display = 'block';
+        status = 'playing'; loop();
+    }
+
+    function sel(idx, el) {
+        document.querySelectorAll('.seed, .tool').forEach(c => c.classList.remove('active'));
+        if (idx === 'shovel') { selected = 'shovel'; } 
+        else {
+            if (pData[idx].currentCd > 0) { selected = null; return; }
+            selected = { ...pData[idx], id: idx }; 
+        }
+        el.classList.add('active');
+    }
+
+    cvs.addEventListener('mousedown', (e) => {
+        const r = cvs.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+        for (let i = sunsList.length - 1; i >= 0; i--) {
+            if (Math.hypot(sunsList[i].x - mx, sunsList[i].y - my) < 35) { 
+                suns += 50; 
+                progressAch('a3', 50); // Soles recolectados
+                if (suns >= 2000) progressAch('a18'); // Millonario
+                sunsList.splice(i, 1); 
+                return; 
+            }
+        }
+        const gx = Math.floor(mx/100)*100, gy = Math.floor(my/100)*100;
+        if (gx >= 900 || gy >= 500) return;
+        if (selected === 'shovel') {
+            const pi = plants.findIndex(p => p.x === gx && p.y === gy);
+            if (pi > -1) plants.splice(pi, 1);
+            return;
+        } 
+        if (selected && typeof selected === 'object' && suns >= selected.cost) {
+            const occupied = plants.some(p => p.x === gx && p.y === gy);
+            if (!occupied) {
+                plants.push({ ...selected, x: gx, y: gy, timer: 0, armed: false, maxHp: selected.hp, seed: Math.random() * 100 });
+                suns -= selected.cost;
+                currentMatchStats.sunsSpent += selected.cost;
+                
+                progressAch('a2'); // Plantas en total
+                if (selected.type === 'nut') {
+                    currentMatchStats.nutsPlanted++;
+                    if (currentMatchStats.nutsPlanted >= 5) progressAch('a4');
+                }
+                if (selected.type === 'double') progressAch('a14');
+                if (selected.type === 'cherry' || selected.type === 'bomb') currentMatchStats.usedBombs = true;
+
+                pData[selected.id].currentCd = pData[selected.id].cd;
+                selected = null;
+                document.querySelectorAll('.seed, .tool').forEach(c => c.classList.remove('active'));
+            }
+        }
+    });
+
+    function spawnZombie(type = 'norm', x = 920, forcedRow = -1) {
+        
+        let h = 200 , s = 0.6 ; 
+        if (difficulty === 'easy') s = 0.3 ;
+        if (difficulty === 'hard') s = 0.75 ;
+        if (difficulty === 'custom') s = 0.8 ; 
+        
+        if (type === 'flag') { s *= 1.2; h = 250 ; }
+        if (type === 'cone') h = 450 ;
+        if (type === 'bucket') h = 800 ;
+        if (type === 'pole') { h = 300 ; s = (difficulty === 'easy' ? 0.8 : 1.1) ; }
+        if (type === 'boss') { h = 8000 ; s = 0.15 ; }
+        if (type === 'news') { h = 550 ; s = 0.35 ; }
+        if (type === 'secret') { h = 8500 ; s = 0.10 ; }
+
+        let row = forcedRow === -1 ? Math.floor(Math.random()*5)*100 : forcedRow * 100;
+        zombies.push({ 
+            x: x, y: row, hp: h, maxHp: h, t: type, slow: 0, speed: s, flash: 0, 
+            hasPole: (type === 'pole'), jumping: false, jumpTimer: 0, 
+            armLost: false, headLost: false, summonTimer: 0,
+            hypnotized: false, paperLost: false
+        });
+        if (forcedRow === -1 && type !== 'boss' && type !== 'secret') spawned++;
+    }
+
+    function drawZombie(z) {
+        ctx.save(); 
+        let bob = Math.sin(frame * 0.15) * 3;
+        let jumpY = 0;
+        if (z.jumping) jumpY = -Math.sin((z.jumpTimer / 40) * Math.PI) * 90;
+        if (z.t === 'news' && z.paperLost) bob += Math.sin(frame * 0.8) * 2;
+
+        ctx.translate(z.x + 50, z.y + 50 + bob + jumpY);
+        if (z.hypnotized) ctx.scale(-1, 1); 
+        if (z.t === 'boss') ctx.scale(2.2, 2.2);
+        if (z.t === 'secret') { 
+            ctx.scale(1.4, 1.4); 
+            ctx.fillStyle = 'rgba(0, 255, 255, 0.25)';
+            ctx.beginPath();
+            ctx.arc(50, 35, 45, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.translate(-50, -50);
+        if (z.flash > 0) { ctx.filter = 'brightness(3)'; z.flash--; }
+
+        if (z.t === 'boss') ctx.fillStyle = '#212121';
+        else if (z.t === 'secret') ctx.fillStyle = '#37474f';
+        else ctx.fillStyle = '#4e342e';
+        ctx.fillRect(35, 35, 30, 25); 
+        ctx.fillStyle = '#5d4037'; ctx.fillRect(35, 55, 30, 20); 
+
+        if (z.hp > z.maxHp * 0.3) {
+            if (z.hypnotized) ctx.fillStyle = '#d000ff';
+            else ctx.fillStyle = (z.slow > 0) ? '#81d4fa' : '#7cb342';
+            if (z.t === 'secret' && !z.hypnotized) ctx.fillStyle = '#00bcd4'; 
+            ctx.fillRect(20, 40, 15, 8); 
+        } else if (!z.armLost) {
+            z.armLost = true;
+            gore.push({x: z.x+30, y: z.y+50, vx: -2, vy: 2, t: 'arm', rot: 0});
+        }
+
+        if (!z.headLost) {
+            if (z.hypnotized) ctx.fillStyle = '#d000ff';
+            else ctx.fillStyle = (z.slow > 0 && z.t !== 'boss' && z.t !== 'secret') ? '#81d4fa' : '#7cb342';
+            if (z.t === 'secret' && !z.hypnotized) ctx.fillStyle = '#cfd8dc'; 
+            
+            ctx.beginPath(); ctx.arc(50, 25, 20, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            
+            let eyeColor = null;
+            if (z.hypnotized) eyeColor = '#ff00ff';
+            else if (z.t === 'news' && z.paperLost) eyeColor = 'red';
+            else if (z.t === 'secret') eyeColor = '#00e5ff';
+
+            if (eyeColor) {
+                ctx.fillStyle = eyeColor;
+                ctx.beginPath(); ctx.arc(45, 22, 4, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(58, 22, 4, 0, Math.PI*2); ctx.fill();
+            }
+
+            if (z.t === 'cone' && z.hp > 200) {
+                ctx.fillStyle = '#ff9800'; 
+                if (z.hp < 320) ctx.globalAlpha = 0.6;
+                ctx.beginPath(); ctx.moveTo(40, 8); ctx.lineTo(60, 8); ctx.lineTo(50, -15); ctx.fill(); ctx.stroke();
+                ctx.globalAlpha = 1;
+            }
+            if (z.t === 'bucket' && z.hp > 200) {
+                ctx.fillStyle = '#9e9e9e'; 
+                if (z.hp < 450) ctx.strokeStyle = 'red';
+                ctx.fillRect(40, -5, 20, 18); ctx.strokeRect(40, -5, 20, 18);
+                ctx.strokeStyle = 'black';
+            }
+            if (z.t === 'flag') {
+                ctx.fillStyle = '#795548'; ctx.fillRect(60, 5, 3, 50);
+                ctx.fillStyle = 'red'; ctx.beginPath(); ctx.moveTo(63, 5); ctx.lineTo(85, 15); ctx.lineTo(63, 25); ctx.fill();
+            }
+        }
+
+        if (z.t === 'news' && !z.paperLost) {
+            ctx.fillStyle = z.hypnotized ? '#d000ff' : ((z.slow > 0) ? '#81d4fa' : '#7cb342');
+            ctx.fillRect(30, 50, 25, 8); 
+            ctx.fillStyle = '#f5f5f5'; 
+            ctx.fillRect(15, 40, 20, 25); 
+            ctx.strokeStyle = '#bdbdbd'; ctx.lineWidth = 1;
+            ctx.strokeRect(15, 40, 20, 25);
+            ctx.fillStyle = '#757575';
+            ctx.fillRect(18, 45, 14, 2);
+            ctx.fillRect(18, 50, 14, 2);
+            ctx.fillRect(18, 55, 10, 2);
+            ctx.fillStyle = z.hypnotized ? '#d000ff' : ((z.slow > 0) ? '#81d4fa' : '#7cb342');
+            ctx.beginPath(); ctx.arc(35, 54, 5, 0, Math.PI*2); ctx.fill();
+        } else if (z.t === 'news' && z.paperLost) {
+            ctx.fillStyle = z.hypnotized ? '#d000ff' : ((z.slow > 0) ? '#81d4fa' : '#7cb342');
+            ctx.fillRect(55, 50, 20, 8);
+        }
+
+        if (z.hasPole) { ctx.strokeStyle = '#795548'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(40, 60); ctx.lineTo(-20, -10); ctx.stroke(); }
+        ctx.restore();
+    }
+
+    function updateBoss(z) {
+        z.summonTimer++;
+        if (z.summonTimer % 480 === 0) {
+            showMsg("¡EL JEFE INVOCA REFUERZOS!");
+            for(let i=0; i<3; i++) spawnZombie(['cone','bucket','norm'][Math.floor(Math.random()*3)], z.x + 100, Math.floor(Math.random()*5));
+        }
+        plants.forEach((p) => {
+            if (p.x < z.x + 180 && p.x > z.x - 50 && Math.abs(p.y - z.y) <= 100) {
+                p.hp -= 15;
+                if (frame % 20 === 0) z.flash = 2;
+            }
+        });
+    }
+
+    function handleWin() {
+        if(status === 'win') return;
+        status = 'win';
+        if (difficulty === 'easy') progressAch('a9');
+        if (difficulty === 'normal') progressAch('a10');
+        if (difficulty === 'hard') progressAch('a11');
+        
+        if (difficulty === 'custom') {
+            let sumAi = fnafLevels.norm + fnafLevels.cone + fnafLevels.bucket + fnafLevels.pole + fnafLevels.news + fnafLevels.boss;
+            if (sumAi === 120) progressAch('a21');
+        }
+    }
+
+    function loop() {
+        if (status !== 'playing') {
+            if (status === 'win' || status === 'lose') {
+                ctx.fillStyle = "rgba(0,0,0,0.85)"; ctx.fillRect(0,0,900,500);
+                ctx.fillStyle = status === 'win' ? '#76ff03' : '#f44336';
+                ctx.font = "bold 50px Arial"; ctx.textAlign = "center";
+                ctx.fillText(status === 'win' ? "¡VICTORIA!" : "ZOMBIES GANAN", 450, 250);
+                if(status === 'win' && difficulty === 'custom') {
+                    ctx.font = "20px Arial"; ctx.fillStyle = "white";
+                    ctx.fillText("¡SOBREVIVISTE A LA NOCHE!", 450, 300);
+                }
+            }
+            return;
+        }
+
+        ctx.clearRect(0, 0, 900, 500);
+        for(let r=0; r<5; r++) for(let c=0; c<9; c++) { ctx.fillStyle = (r+c)%2===0 ? '#4caf50' : '#388e3c'; ctx.fillRect(c*100, r*100, 100, 100); }
+        
+        let progPct = (spawned / totalZ) * 100;
+        pFill.style.width = Math.min(100, progPct) + "%";
+
+        if (progPct >= 50 && !wave1Triggered && difficulty !== 'custom') {
+            wave1Triggered = true;
+            if (Math.random() < 0.20) { 
+                showMsg("¡¡PELIGRO: ANOMALÍA DETECTADA!!");
+                setTimeout(() => spawnZombie('secret', 950, Math.floor(Math.random()*5)), 100);
+            } else { showMsg("¡SE APROXIMA UNA OLEADA!"); }
+            for(let i=0; i<3; i++) spawnZombie(['norm','cone','news'][Math.floor(Math.random()*3)], 950 + i*50);
+        }
+        if (progPct >= 90 && !wave2Triggered && difficulty !== 'custom') {
+            wave2Triggered = true; showMsg("¡GRAN HORDA FINAL!");
+            for(let i=0; i<5; i++) setTimeout(() => spawnZombie(['cone','bucket','pole','flag','news'][Math.floor(Math.random()*5)], 950, i), i*300);
+        }
+
+        pData.forEach((p, i) => {
+            const overlay = document.getElementById(`cd-${i}`);
+            if (p.currentCd > 0) { p.currentCd--; overlay.style.height = (p.currentCd/p.cd*100) + "%"; }
+            else overlay.style.height = "0%";
+        });
+
+        plants.forEach((p, i) => {
+            p.timer++; 
+            ctx.save();
+            let time = (frame + p.seed) * 0.1, sway = Math.sin(time) * 0.08, pulse = 1 + Math.cos(time) * 0.03;
+            if ((p.type === 'cherry' && p.timer > 30) || (p.type === 'bomb' && p.armed)) { sway = (Math.random() - 0.5) * 0.2; pulse = 1.1 + Math.sin(frame * 0.5) * 0.1; }
+            
+            ctx.translate(p.x + 50, p.y + 75); ctx.rotate(sway); ctx.scale(pulse, pulse); ctx.translate(0, -25);
+            ctx.strokeStyle = 'black'; ctx.lineWidth = 3; ctx.fillStyle = p.color;
+            
+            if (['shoot', 'ice', 'double'].includes(p.type)) {
+                ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(22,-5,14,10,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+                if(p.type === 'double') { ctx.beginPath(); ctx.ellipse(22,10,14,10,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+            } else if (p.type === 'sun') {
+                ctx.save(); ctx.rotate(frame * 0.02); ctx.fillStyle='#fbc02d'; 
+                for(let a=0; a<Math.PI*2; a+=Math.PI/4){ ctx.beginPath(); ctx.ellipse(Math.cos(a)*22, Math.sin(a)*22, 10,7,a,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+                ctx.restore(); ctx.fillStyle='#5d4037'; ctx.beginPath(); ctx.arc(0,0,14,0,Math.PI*2); ctx.fill(); ctx.stroke();
+            } else if (p.type === 'nut') { ctx.beginPath(); ctx.ellipse(0,0,24,32,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); 
+            } else if (p.type === 'cherry') {
+                ctx.fillStyle = p.timer > 35 && frame % 4 < 2 ? 'white' : '#d32f2f';
+                ctx.beginPath(); ctx.arc(-15, 10, 20, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.arc(15, 5, 20, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            } else if (p.type === 'bomb') { 
+                if (!p.armed) { ctx.fillStyle = '#795548'; ctx.beginPath(); ctx.arc(0, 25, 15, 0, Math.PI, true); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#4caf50'; ctx.fillRect(-2, 5, 4, 10);
+                } else { ctx.beginPath(); ctx.arc(0, 15, 18, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'red'; ctx.fillRect(-4, -5, 8, 10); }
+            } else if (p.type === 'hypno') {
+                ctx.fillStyle = '#d000ff'; 
+                ctx.beginPath(); ctx.arc(0, 0, 20, Math.PI, 0); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#f3e5f5'; 
+                ctx.fillRect(-8, 0, 16, 20); ctx.strokeRect(-8, 0, 16, 20);
+                ctx.strokeStyle = 'white'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.arc(0, -5, 12 * Math.abs(Math.sin(frame*0.1)), 0, Math.PI*2); ctx.stroke();
+            }
+            
+            ctx.restore();
+            
+            if (p.type === 'cherry' && p.timer > 50) {
+                booms.push({x: p.x+50, y: p.y+50, t: 40, r: 180});
+                let killedByBomb = false;
+                zombies.forEach(z => { 
+                    if (Math.hypot(z.x+50-(p.x+50), z.y+50-(p.y+50)) < 200) { 
+                        z.hp -= 2000; z.flash = 5; 
+                        if(z.hp <= 0) killedByBomb = true; 
+                    } 
+                });
+                if(killedByBomb) progressAch('a6');
+                plants.splice(i, 1);
+            }
+            if (p.type === 'bomb' && p.timer > 200) p.armed = true;
+            if (p.type === 'bomb' && p.armed) {
+                let killedByBomb = false;
+                zombies.forEach(z => { 
+                    if (z.y === p.y && z.x > p.x - 20 && z.x < p.x + 60) { 
+                        booms.push({x: p.x+50, y: p.y+50, t: 30, r: 80}); 
+                        z.hp -= 1800; z.flash = 5; plants.splice(i, 1); 
+                        if(z.hp <= 0) killedByBomb = true;
+                    } 
+                });
+                if(killedByBomb) progressAch('a6');
+            }
+            if (p.type === 'sun' && p.timer % 750 === 0) sunsList.push({ x: p.x+50, y: p.y+50, life: 300, fall: false });
+            if (['shoot', 'ice', 'double'].includes(p.type) && p.timer % 100 === 0) {
+                if (zombies.some(z => !z.hypnotized && (z.y === p.y || (z.t==='boss' && Math.abs(z.y - p.y) <= 100)) && z.x > p.x)) {
+                    bullets.push({ x: p.x+80, y: p.y+45, ice: p.type === 'ice' });
+                    if(p.type === 'double') setTimeout(() => bullets.push({ x: p.x+80, y: p.y+45, ice: false }), 200);
+                }
+            }
+            if (p.hp <= 0) plants.splice(i, 1);
+        });
+
+        zombies.forEach((z, i) => {
+            if (z.t === 'boss') {
+                updateBoss(z);
+                z.x -= z.speed;
+                drawZombie(z);
+                if (z.hp <= 0) { 
+                    gore.push({x: z.x+50, y: z.y+25, vx: Math.random()*2+1, vy: -4, t: 'head', rot: 0}); 
+                    zombies.splice(i, 1); 
+                    progressAch('a1'); progressAch('a12'); progressAch('a13'); progressAch('a16');
+                }
+                return;
+            }
+
+            if (z.t === 'news' && !z.paperLost && z.hp < 250) {
+                z.paperLost = true; z.speed = 2.5; z.flash = 10;
+                gore.push({x: z.x+30, y: z.y, vx: 0, vy: -3, t: 'news_paper', rot: Math.random()});
+            }
+
+            let enemyZombie = null;
+            if (z.hypnotized) {
+                enemyZombie = zombies.find(oz => !oz.hypnotized && oz.y === z.y && oz.x > z.x && oz.x < z.x + 60);
+            } else {
+                enemyZombie = zombies.find(oz => oz.hypnotized && oz.y === z.y && oz.x < z.x && oz.x > z.x - 60);
+            }
+
+            if (enemyZombie) {
+                if (frame % 30 === 0) {
+                    enemyZombie.hp -= 15; enemyZombie.flash = 3;
+                    gore.push({x: enemyZombie.x+30, y: enemyZombie.y+40, vx: (Math.random()-0.5)*2, vy: -2, t: 'bit', rot: 0});
+                }
+            } else {
+                if (z.hypnotized) {
+                    z.x += z.speed;
+                    if (z.x > 950) zombies.splice(i, 1);
+                } else {
+                    let target = plants.find(p => p.y === z.y && z.x < p.x+60 && z.x > p.x-25);
+                    
+                    if (z.hasPole && target && !z.jumping) { z.jumping = true; z.jumpTimer = 0; }
+                    
+                    if (z.jumping) { 
+                        z.jumpTimer++; z.x -= 3.8; 
+                        if (z.jumpTimer >= 40) { z.jumping = false; z.hasPole = false; z.speed = 0.6; } 
+                    }
+                    else if (target && target.type !== 'cherry' && !(target.type === 'bomb' && !target.armed)) { 
+                        if (target.type === 'hypno') { 
+                            if (z.t === 'secret' || z.t === 'boss') { target.hp = 0; } 
+                            else { 
+                                z.hypnotized = true; z.flash = 20; 
+                                plants.splice(plants.indexOf(target), 1); 
+                                progressAch('a8');
+                            }
+                        } 
+                        else { 
+                            target.hp -= 1.2; 
+                            if(frame%20===0) gore.push({x: target.x+50, y: target.y+50, vx: (Math.random()-0.5)*3, vy: -3, t: 'leaf', rot: 0});
+                        }
+                    } 
+                    else { z.x -= (z.slow > 0) ? z.speed/2 : z.speed; }
+                }
+            }
+            
+            drawZombie(z);
+
+            if (!z.hypnotized && z.x < -50) { 
+                let row = Math.floor((z.y+50)/100); 
+                if (mowers[row] && mowers[row].active) { mowers[row].moving = true; progressAch('a7'); }
+                else if (z.x < -120) status = 'lose'; 
+            }
+            if (z.hp <= 0) {
+                if(z.t === 'secret') progressAch('a17');
+                gore.push({x: z.x+50, y: z.y+25, vx: Math.random()*2+1, vy: -4, t: 'head', rot: 0});
+                zombies.splice(i, 1);
+                progressAch('a1'); progressAch('a12'); progressAch('a13');
+            }
+        });
+
+        gore.forEach((g, i) => {
+            g.x += g.vx; g.y += g.vy; g.vy += 0.2; g.rot += 0.1;
+            ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(g.rot);
+            if (g.t === 'news_paper') { ctx.fillStyle = '#eee'; ctx.fillRect(-10, -10, 20, 20); }
+            else if (g.t === 'leaf') { ctx.fillStyle = '#4caf50'; ctx.beginPath(); ctx.ellipse(0,0,5,8,0,0,6); ctx.fill(); }
+            else if (g.t === 'bit') { ctx.fillStyle = '#b71c1c'; ctx.fillRect(-2,-2,4,4); }
+            else { ctx.fillStyle = '#7cb342'; if(g.t === 'head') { ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI*2); ctx.fill(); ctx.stroke(); } else { ctx.fillRect(-5, -2, 15, 6); } }
+            ctx.restore();
+            if (g.y > 600) gore.splice(i, 1);
+        });
+
+        bullets.forEach((b, i) => {
+            b.x += 8; ctx.fillStyle = b.ice ? '#81d4fa' : '#76ff03'; ctx.beginPath(); ctx.arc(b.x, b.y, 8, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            zombies.forEach(z => { 
+                if (!z.hypnotized) {
+                    let hit = z.t === 'boss' ? (b.x > z.x && b.x < z.x+200 && b.y > z.y-50 && b.y < z.y+200) : (b.x > z.x+30 && b.x < z.x+70 && b.y > z.y && b.y < z.y+100);
+                    if (hit) { 
+                        z.hp -= 20; z.flash = 3; 
+                        if (b.ice && z.t !== 'boss' && z.t !== 'secret') { z.slow = 200; progressAch('a5'); }
+                        b.x = 2000; 
+                    }
+                }
+            });
+            if (b.x > 900) bullets.splice(i, 1);
+        });
+
+        if (gameMsg.timer > 0) {
+            ctx.save(); ctx.font = "bold 50px Arial"; ctx.textAlign = "center"; ctx.fillStyle = "red";
+            ctx.strokeStyle = "black"; ctx.lineWidth = 3; ctx.strokeText(gameMsg.text, 450, 250);
+            ctx.fillText(gameMsg.text, 450, 250); ctx.restore(); gameMsg.timer--;
+        }
+
+        mowers.forEach((m, idx) => {
+            if (m.active) {
+                if (m.moving) {
+                    m.x += 12;
+                    zombies.forEach(z => { 
+                        if (!z.hypnotized) {
+                            let inRow = z.t === 'boss' ? (Math.abs(z.y - (idx*100)) < 150) : (Math.floor((z.y + 50) / 100) === idx);
+                            if (inRow && z.x < m.x + 80) {
+                                if (z.t !== 'boss' && z.t !== 'secret') { z.hp = 0; }
+                            }
+                        }
+                    });
+                    if (m.x > 900) m.active = false;
+                }
+                ctx.save(); ctx.translate(m.x, m.y);
+                ctx.fillStyle = '#b71c1c'; ctx.beginPath(); ctx.roundRect(0, 5, 60, 35, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#424242'; ctx.fillRect(15, 0, 30, 15); ctx.strokeRect(15, 0, 30, 15);
+                ctx.strokeStyle = '#212121'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(5, 10); ctx.lineTo(-10, -5); ctx.stroke();
+                ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(15, 40, 7, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(45, 40, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#9e9e9e'; ctx.fillRect(55, 20, 10, 15); ctx.restore();
+            }
+        });
+
+        if (bossSpawned) { 
+            const b = zombies.find(z => z.t === 'boss'); 
+            if (b) { 
+                ctx.fillStyle = 'black'; ctx.fillRect(250, 15, 400, 20); 
+                ctx.fillStyle = 'red'; ctx.fillRect(252, 17, (Math.max(0, b.hp)/b.maxHp)*396, 16); 
+            } 
+        }
+
+        sunsList.forEach((s, i) => { if (s.fall && s.y < 420) s.y += 1.5; s.life--; ctx.fillStyle = '#fbc02d'; ctx.beginPath(); ctx.arc(s.x, s.y, 20, 0, Math.PI*2); ctx.fill(); ctx.stroke(); if (s.life <= 0) sunsList.splice(i, 1); });
+        booms.forEach((b, i) => { ctx.fillStyle='orange'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill(); b.t--; if(b.t<0) booms.splice(i,1); });
+
+        if (frame % 600 === 0) sunsList.push({ x: 100+Math.random()*700, y: -20, life: 300, fall: true });
+        
+        // ---- LÓGICA DE SPAWN EQUILIBRADA ----
+        let currentSpawnDelay = difficulty === 'easy' ? 600 : 400;
+        let maxConcurrentZombies = difficulty === 'custom' ? 10 : 10; 
+        
+        if (difficulty === 'custom') {
+            let totalAi = fnafLevels.norm + fnafLevels.cone + fnafLevels.bucket + fnafLevels.pole + fnafLevels.news;
+            let targetDelay = Math.max(40, 450 - (totalAi * 3.8)); 
+            
+            if (progPct <= 40) {
+                let lerpFactor = progPct / 40; 
+                currentSpawnDelay = 800 - ((800 - targetDelay) * lerpFactor);
+            } else {
+                currentSpawnDelay = targetDelay;
+                if(progPct > 80 && totalAi >= 80) currentSpawnDelay = Math.max(20, targetDelay - 20);
+            }
+        }
+
+        let currentZombiesOnScreen = zombies.filter(z => z.t !== 'boss' && z.t !== 'secret').length;
+
+        if (spawned < totalZ && frame >= nextSpawnFrame) { 
+            if (currentZombiesOnScreen < maxConcurrentZombies) {
+                let zType = ['norm','cone','bucket','pole','news'][Math.floor(Math.random()*5)];
+                if (difficulty === 'custom') zType = fnafPool[Math.floor(Math.random() * fnafPool.length)];
+                spawnZombie(zType); 
+                nextSpawnFrame = frame + currentSpawnDelay; 
+            } else {
+                nextSpawnFrame = frame + 30; 
+            }
+        } 
+        
+        if (spawned >= totalZ && !bossSpawned && zombies.filter(z => !z.hypnotized).length === 0) { 
+            if (difficulty === 'hard') { 
+                spawnZombie('boss', 950, 2); bossSpawned = true; showMsg("¡EL DR. ZOMBOSS HA LLEGADO!");
+            } else if (difficulty === 'custom' && fnafLevels.boss > 0) {
+                spawnZombie('boss', 950, 2); 
+                let b = zombies[zombies.length-1];
+                b.maxHp = b.hp = (2000 + (fnafLevels.boss * 800)) ;
+                bossSpawned = true; 
+                showMsg(`¡DR. ZOMBOSS !`);
+            } else {
+                handleWin(); 
+            }
+        }
+        if (status === 'playing' && bossSpawned && zombies.filter(z => !z.hypnotized).length === 0) handleWin();
+
+        sDisplay.innerText = suns; frame++; animationId = requestAnimationFrame(loop);
+    }
+</script>
+</body>
+</html>
